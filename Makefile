@@ -5,10 +5,10 @@ SHELL := /bin/bash
 OUTPUT := katawa
 
 # --- Config ---
-CC := mipsel-linux-gnu-gcc
-OBJCOPY := mipsel-linux-gnu-objcopy
-# make PYTHON="python"
-PYTHON := python3
+CC := $(if $(shell which mipsel-none-elf-gcc), mipsel-none-elf-gcc, mipsel-linux-gnu-gcc)
+OBJCOPY := $(if $(shell mipsel-none-elf-objcopy), mipsel-none-elf-objcopy, mipsel-linux-gnu-objcopy)
+# .. could be also "py".
+PYTHON := $(if $(shell which python3), python3, python)
 MKPSXISO := mkpsxiso
 
 CFLAGS :=\
@@ -30,7 +30,6 @@ LDFLAGS :=\
 -mno-abicalls -fno-pic -mno-shared -mfp32\
 -ffreestanding
 
-
 LIBS :=\
 -Wl,--start-group\
 -lapi -lc -lc2 -lcard -lcomb -lds -letc -lgpu -lgs -lgte\
@@ -38,30 +37,32 @@ LIBS :=\
 -lsnd -lspu -ltap -lcd\
 -Wl,--end-group
 
-.PHONY: all clean link exe cdrom
+.PHONY: all link cdrom clean
 
 C_FILES := $(wildcard *.c)
-OBJS := $(patsubst %.c,bin/%.obj,$(wildcard *.c))
+OBJS := $(patsubst %.c,bin/%.obj,$(C_FILES))
 
 all: cdrom
 
 bin/crt0.obj: nugget/common/crt0/crt0.s | bin
 	$(CC) $(CFLAGS) -c nugget/common/crt0/crt0.s -o bin/crt0.obj
 
-$(OBJS): bin/%.obj: %.c
+$(OBJS): bin/%.obj: %.c | bin
 	$(CC) $(CFLAGS) -c $< -o $@
 
 link: bin/crt0.obj $(OBJS) | bin
 	$(CC) $^ -o bin/$(OUTPUT).elf $(LDFLAGS) $(LIBS)
+	@echo "--------------------------"
+	@echo "Build complete: $(OUTPUT).elf"
+	@echo "--------------------------"
 
-exe: link | bin
+cdrom: link | bin
 	$(OBJCOPY) -O binary bin/$(OUTPUT).elf CDROM/SCES_313.37
-	@echo "Build complete: $(OUTPUT).ps-exe"
-
-cdrom: exe | bin
-	$(PYTHON) buildXML.py -c CDROM -o CDROM/isoconfig.xml -prob $(OUTPUT) -pub 4LeafStudios -v KatawaShoujo
-	@echo "CDROM created: $(OUTPUT).cue"
+	$(PYTHON) scripts/buildXML.py -c CDROM -o CDROM/isoconfig.xml -prob $(OUTPUT) -pub 4LeafStudios -v KatawaShoujo
 	$(MKPSXISO) -y ./CDROM/isoconfig.xml
+	@echo "--------------------------"
+	@echo "Build complete: $(OUTPUT).cue"
+	@echo "--------------------------"
 
 bin:
 	mkdir -p $@
