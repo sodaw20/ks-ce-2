@@ -6,7 +6,7 @@ OUTPUT := katawa
 
 # --- Config ---
 CC := $(if $(shell which mipsel-none-elf-gcc), mipsel-none-elf-gcc, mipsel-linux-gnu-gcc)
-OBJCOPY := $(if $(shell mipsel-none-elf-objcopy), mipsel-none-elf-objcopy, mipsel-linux-gnu-objcopy)
+OBJCOPY := $(if $(shell which mipsel-none-elf-objcopy), mipsel-none-elf-objcopy, mipsel-linux-gnu-objcopy)
 # .. could be also "py".
 PYTHON := $(if $(shell which python3), python3, python)
 MKPSXISO := mkpsxiso
